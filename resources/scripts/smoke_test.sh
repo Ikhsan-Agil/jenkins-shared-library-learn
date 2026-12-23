@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+URL="${1:?Usage: smoke_test.sh <url> <expected_regex> [max_attempts] [sleep_seconds]}"
+EXPECTED_REGEX="${2}"
+MAX_ATTEMPTS="${3:-10}"
+SLEEP_SECONDS="${4:-2}"
+
+for i in $(seq 1 "$MAX_ATTEMPTS"); do
+  echo "Smoke test attempt ${i}/${MAX_ATTEMPTS}..."
+  if BODY=$(curl --fail --silent --show-error --connect-timeout 2 --max-time 5 "$URL"); then
+    if printf '%s\n' "$BODY" | grep -Eq "$EXPECTED_REGEX"; then
+      echo "Smoke test passed on attempt ${i}/${MAX_ATTEMPTS}."
+      exit 0
+    fi
+    echo "Endpoint responded, but expected pattern was not found."
+  else
+    echo "Endpoint request failed; will retry if attempts remain."
+  fi
+
+  if [ "$i" -lt "$MAX_ATTEMPTS" ]; then
+    sleep "$SLEEP_SECONDS"
+  fi
+done
+
+echo "Smoke test failed after ${MAX_ATTEMPTS} attempts."
+exit 1
