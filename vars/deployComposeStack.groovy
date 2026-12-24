@@ -1,3 +1,11 @@
+import java.nio.charset.StandardCharsets
+import java.util.Base64
+
+@NonCPS
+private String encodeBase64Utf8(String value) {
+  return Base64.encoder.encodeToString((value ?: '').getBytes(StandardCharsets.UTF_8))
+}
+
 def call(Map config = [:]) {
   def host = config.get('host', '98.88.1.81')
   def remoteDir = config.get('remoteDir', '/opt/compose-lab')
@@ -25,14 +33,15 @@ def call(Map config = [:]) {
   ]) {
     def smokeScript = libraryResource('scripts/smoke_test.sh')
     def tmpScript = ".tmp-smoke-test-${env.BUILD_TAG ?: 'local'}.sh"
+    def patternB64 = encodeBase64Utf8(smokePattern as String)
 
     env.TARGET_HOST = host
     env.REMOTE_DIR = remoteDir
     env.COMPOSE_FILE = composeFile
     env.PROJECT_NAME = projectName
     env.IMAGE_TAG = imageTag
-    env.SMOKE_URL = smokeUrl
-    env.SMOKE_PATTERN = smokePattern
+    env.SMOKE_URL = smokeUrl as String
+    env.SMOKE_PATTERN_B64 = patternB64
     env.MAX_ATTEMPTS = maxAttempts.toString()
     env.SLEEP_SECONDS = sleepSeconds.toString()
     env.SMOKE_TMP_FILE = tmpScript
@@ -63,8 +72,9 @@ docker compose -p ${PROJECT_NAME} down --remove-orphans && \
 docker compose -p ${PROJECT_NAME} -f docker-compose.yml up -d"
 
         echo "Running post-deployment smoke test..."
-        ssh ${SSH_ARGS} "${SSH_USER}@${TARGET_HOST}" 'bash -s --' \
-          "${SMOKE_URL}" "${SMOKE_PATTERN}" "${MAX_ATTEMPTS}" "${SLEEP_SECONDS}" < "${SMOKE_TMP_FILE}"
+        ssh ${SSH_ARGS} "${SSH_USER}@${TARGET_HOST}" \
+          "SMOKE_PATTERN_B64='${SMOKE_PATTERN_B64}' bash -s -- '${SMOKE_URL}' '${MAX_ATTEMPTS}' '${SLEEP_SECONDS}'" \
+          < "${SMOKE_TMP_FILE}"
       '''
     } finally {
       sh 'rm -f "${SMOKE_TMP_FILE}"'
