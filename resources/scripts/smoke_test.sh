@@ -13,7 +13,9 @@ for i in $(seq 1 "$MAX_ATTEMPTS"); do
       echo "Smoke test passed on attempt ${i}/${MAX_ATTEMPTS}."
       exit 0
     fi
-    echo "Endpoint responded, but expected pattern was not found."
+    BODY_PREVIEW=$(printf '%s' "$BODY" | tr '\n' ' ' | cut -c1-200)
+    echo "Endpoint responded, but expected pattern was not found. Body preview: ${BODY_PREVIEW}"
+
   else
     echo "Endpoint request failed; will retry if attempts remain."
   fi
