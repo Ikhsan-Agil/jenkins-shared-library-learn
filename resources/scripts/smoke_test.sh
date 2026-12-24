@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-printf 'ARG1=%s ARG2=%s\n' "${1:-}" "${2:-}"
-
 URL="${1:?Usage: smoke_test.sh <url> <expected_regex> [max_attempts] [sleep_seconds]}"
 
 if [ -n "${SMOKE_PATTERN_B64:-}" ]; then
