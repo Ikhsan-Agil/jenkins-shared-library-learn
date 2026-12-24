@@ -4,9 +4,16 @@ set -euo pipefail
 printf 'ARG1=%s ARG2=%s\n' "${1:-}" "${2:-}"
 
 URL="${1:?Usage: smoke_test.sh <url> <expected_regex> [max_attempts] [sleep_seconds]}"
-EXPECTED_REGEX="${2}"
-MAX_ATTEMPTS="${3:-10}"
-SLEEP_SECONDS="${4:-2}"
+
+if [ -n "${SMOKE_PATTERN_B64:-}" ]; then
+  EXPECTED_REGEX="$(printf '%s' "$SMOKE_PATTERN_B64" | base64 -d)"
+  MAX_ATTEMPTS="${2:-10}"
+  SLEEP_SECONDS="${3:-2}"
+else
+  EXPECTED_REGEX="${2:?Usage: smoke_test.sh <url> <expected_regex> [max_attempts] [sleep_seconds]}"
+  MAX_ATTEMPTS="${3:-10}"
+  SLEEP_SECONDS="${4:-2}"
+fi
 
 for i in $(seq 1 "$MAX_ATTEMPTS"); do
   echo "Smoke test attempt ${i}/${MAX_ATTEMPTS}..."
